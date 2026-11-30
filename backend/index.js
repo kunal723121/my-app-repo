@@ -3,7 +3,7 @@ import path from "path";
 import express from "express";
 import dotenv from "dotenv";
 import cookieParser from "cookie-parser";
-
+import mongoose from "mongoose";
 // Utiles
 import connectDB from "./config/db.js";
 import userRoutes from "./routes/userRoutes.js";
@@ -29,6 +29,32 @@ app.get("/health", (req, res) => {
     status: "healthy"
   });
 });
+
+
+// Liveness check
+app.get("/live", (req, res) => {
+  res.status(200).json({
+    status: "alive"
+  });
+});
+
+// Readiness check
+app.get("/ready", (req, res) => {
+  const isDBConnected = mongoose.connection.readyState === 1;
+
+  if (!isDBConnected) {
+    return res.status(503).json({
+      status: "not ready",
+      database: "disconnected"
+    });
+  }
+
+  res.status(200).json({
+    status: "ready",
+    database: "connected"
+  });
+});
+
 
 app.use("/api/users", userRoutes);
 app.use("/api/category", categoryRoutes);
